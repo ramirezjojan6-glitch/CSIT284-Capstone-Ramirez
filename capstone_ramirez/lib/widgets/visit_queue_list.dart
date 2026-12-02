@@ -36,15 +36,19 @@ class _VisitQueueListState extends State<VisitQueueList> {
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('Unable to load clinic visits.'),
-                TextButton(
-                  onPressed: _retry,
-                  child: const Text('Try again'),
-                ),
-              ],
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'Unable to load clinic visits.',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(onPressed: _retry, child: const Text('Try again')),
+                ],
+              ),
             ),
           );
         }
@@ -66,101 +70,258 @@ class _VisitQueueListState extends State<VisitQueueList> {
             .toList(growable: false);
         if (visits.isEmpty) {
           return Center(
-            child: Text(
-              widget.waitingOnly ? 'The queue is empty' : 'No visits yet',
-              style: const TextStyle(
-                color: clinicMaroon,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    widget.waitingOnly ? 'The queue is empty' : 'No visits yet',
+                    style: const TextStyle(
+                      color: clinicInk,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    widget.waitingOnly
+                        ? 'New student check-ins will appear here.'
+                        : 'Clinic visits for today will appear here.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: clinicMuted, fontSize: 13),
+                  ),
+                ],
               ),
             ),
           );
         }
 
+        final todayWaiting = visits
+            .where(
+              (visit) =>
+                  visit.status == VisitStatus.waiting &&
+                  isSameLocalDate(visit.createdAt, today),
+            )
+            .length;
+        final todayAttended = visits
+            .where(
+              (visit) =>
+                  visit.status == VisitStatus.attended &&
+                  isSameLocalDate(visit.createdAt, today),
+            )
+            .length;
+
         return ListView.separated(
-          padding: const EdgeInsets.all(16),
-          itemCount: visits.length,
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          itemCount: visits.length + 1,
           separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (context, index) => _buildVisitCard(visits[index]),
+          itemBuilder: (context, index) {
+            if (index == 0) {
+              return _buildSummary(todayWaiting, todayAttended);
+            }
+            return _buildVisitCard(visits[index - 1], index);
+          },
         );
       },
     );
   }
 
-  Widget _buildVisitCard(VisitModel visit) {
+  Widget _buildSummary(int waiting, int attended) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
+        children: [
+          Expanded(
+            child: _summaryTile(value: '$waiting', label: 'Waiting now'),
+          ),
+          const SizedBox(
+            height: 42,
+            child: VerticalDivider(color: clinicBorder, width: 1),
+          ),
+          Expanded(
+            child: _summaryTile(value: '$attended', label: 'Attended today'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _summaryTile({required String value, required String label}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text(
+          value,
+          style: const TextStyle(
+            color: clinicInk,
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(label, style: const TextStyle(color: clinicMuted, fontSize: 11)),
+      ],
+    );
+  }
+
+  Widget _buildVisitCard(VisitModel visit, int displayIndex) {
     final isBusy = _busyVisitIds.contains(visit.id);
     final nextStatus = visit.status == VisitStatus.waiting
         ? VisitStatus.attended
         : VisitStatus.waiting;
+    final isWaiting = visit.status == VisitStatus.waiting;
 
     return Card(
       key: Key('visit-${visit.id}'),
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        side: const BorderSide(color: clinicOrange, width: 1.2),
-        borderRadius: BorderRadius.circular(14),
-      ),
+      margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        visit.studentName,
+                        style: const TextStyle(
+                          color: clinicInk,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        'Student ID  ·  ${visit.studentId}',
+                        style: const TextStyle(
+                          color: clinicMuted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isWaiting
+                        ? const Color(0xFFF2E9D8)
+                        : const Color(0xFFE7EFEA),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
                   child: Text(
-                    visit.studentName,
-                    style: const TextStyle(
-                      color: clinicMaroon,
-                      fontSize: 16,
+                    visit.status.label,
+                    style: TextStyle(
+                      color: isWaiting ? clinicAmber : clinicGreen,
+                      fontSize: 11,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-                Text(
-                  visit.status.label,
-                  style: const TextStyle(
-                    color: clinicMaroon,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
               ],
             ),
-            const SizedBox(height: 6),
-            Text('Student ID: ${visit.studentId}'),
-            Text('Symptom: ${visit.symptom}'),
-            if (visit.details.isNotEmpty) Text('Details: ${visit.details}'),
-            Text('Checked in: ${_formatTimestamp(visit.createdAt)}'),
-            const SizedBox(height: 8),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 14),
+              child: Divider(height: 1, color: clinicBorder),
+            ),
+            const Text(
+              'REASON FOR VISIT',
+              style: TextStyle(
+                color: clinicMuted,
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.7,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              visit.symptom,
+              style: const TextStyle(
+                color: clinicInk,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            if (visit.details.isNotEmpty) ...[
+              const SizedBox(height: 5),
+              Text(
+                visit.details,
+                style: const TextStyle(
+                  color: clinicMuted,
+                  fontSize: 13,
+                  height: 1.4,
+                ),
+              ),
+            ],
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 16,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.schedule_outlined,
+                      size: 15,
+                      color: clinicMuted,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      'Checked in ${_formatTimestamp(visit.createdAt)}',
+                      style: const TextStyle(color: clinicMuted, fontSize: 12),
+                    ),
+                  ],
+                ),
+                if (isWaiting)
+                  Text(
+                    'Queue #$displayIndex',
+                    style: const TextStyle(
+                      color: clinicMaroon,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
             Wrap(
               spacing: 8,
+              runSpacing: 8,
               children: [
-                OutlinedButton.icon(
-                  key: Key('visit-status-${visit.id}'),
-                  onPressed: isBusy
-                      ? null
-                      : () => _updateStatus(visit, nextStatus),
-                  icon: Icon(
-                    visit.status == VisitStatus.waiting
-                        ? Icons.check_circle_outline
-                        : Icons.replay,
+                if (isWaiting)
+                  FilledButton.icon(
+                    key: Key('visit-status-${visit.id}'),
+                    onPressed: isBusy
+                        ? null
+                        : () => _updateStatus(visit, nextStatus),
+                    icon: const Icon(Icons.check, size: 17),
+                    label: const Text('Mark attended'),
+                  )
+                else
+                  OutlinedButton.icon(
+                    key: Key('visit-status-${visit.id}'),
+                    onPressed: isBusy
+                        ? null
+                        : () => _updateStatus(visit, nextStatus),
+                    icon: const Icon(Icons.refresh, size: 17),
+                    label: const Text('Return to queue'),
                   ),
-                  label: Text(
-                    visit.status == VisitStatus.waiting
-                        ? 'Mark attended'
-                        : 'Return to queue',
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: clinicMaroon,
-                    side: const BorderSide(color: clinicOrange),
-                  ),
-                ),
                 TextButton.icon(
                   key: Key('visit-delete-${visit.id}'),
                   onPressed: isBusy ? null : () => _confirmDelete(visit),
-                  icon: const Icon(Icons.delete_outline),
+                  icon: const Icon(Icons.delete_outline, size: 17),
                   label: const Text('Delete'),
-                  style: TextButton.styleFrom(foregroundColor: Colors.red),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFFAD3D36),
+                  ),
                 ),
               ],
             ),

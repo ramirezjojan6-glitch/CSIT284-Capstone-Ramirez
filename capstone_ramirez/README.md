@@ -10,6 +10,14 @@ Clinic Visit Log is a simple queueing app for a school clinic. Students log a vi
 
 For Android, place the Firebase project's `google-services.json` in `android/app/`. The Android Gradle plugin reads that file, and `main.dart` initializes Firebase before launching the app.
 
+## Run the web app
+
+In VS Code, select **Clinic Visit Log (Chrome)** in Run and Debug and press **F5**. This configuration starts Flutter Web and launches Chrome; opening a localhost URL by itself will not start the app. Alternatively, open a terminal in `capstone_ramirez` and run:
+
+```shell
+flutter run -d chrome
+```
+
 `VisitRepository` in `lib/repositories/visit_repository.dart` creates, reads, lists, updates, and deletes records in the Firestore `visits` collection. Student submissions are saved with an automatic timestamp; nurses see live visit and queue lists, can mark visits attended, and can delete them. The existing demo login still uses local sample accounts.
 
 ```dart

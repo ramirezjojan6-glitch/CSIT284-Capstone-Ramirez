@@ -12,6 +12,7 @@ import 'package:capstone_ramirez/models/visit_model.dart';
 import 'package:capstone_ramirez/nurse/nurse_dashboard.dart';
 import 'package:capstone_ramirez/repositories/visit_repository.dart';
 import 'package:capstone_ramirez/student/student_dashboard.dart';
+import 'package:capstone_ramirez/widgets/clinic_auth_widgets.dart';
 
 void main() {
   late VisitRepository visitRepository;
@@ -21,6 +22,36 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     firestore = FakeFirebaseFirestore();
     visitRepository = VisitRepository(firestore: firestore);
+  });
+
+  testWidgets('login background layers a clinic photo under maroon tint', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(home: LoginScreen(visitRepository: visitRepository)),
+    );
+
+    final background = find.byType(ClinicBackground);
+    expect(background, findsOneWidget);
+    final imageOpacity = tester.widget<Opacity>(
+      find.descendant(of: background, matching: find.byType(Opacity)),
+    );
+    expect(imageOpacity.opacity, greaterThanOrEqualTo(0.2));
+    expect(
+      find.descendant(
+        of: background,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Image &&
+              widget.image == const AssetImage('assets/clinic.webp'),
+        ),
+      ),
+      findsOneWidget,
+    );
+    final overlay = tester.widget<ColoredBox>(
+      find.descendant(of: background, matching: find.byType(ColoredBox)),
+    );
+    expect(overlay.color, clinicMaroon.withValues(alpha: 0.10));
   });
 
   test('user role is serialized and restored from a map', () {
@@ -115,6 +146,26 @@ void main() {
     expect(find.byType(StudentDashboard), findsOneWidget);
   });
 
+  testWidgets('symptom chips replace the dropdown and require a selection', (
+    tester,
+  ) async {
+    await tester.pumpWidget(MyApp(visitRepository: visitRepository));
+    await tester.pumpAndSettle();
+    await _fillLogin(tester, id: 'S1001', password: 'student123');
+
+    expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+    await tester.ensureVisible(find.text('Join Queue'));
+    await tester.tap(find.text('Join Queue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Please select a symptom.'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Other'));
+    await tester.tap(find.text('Other'));
+    await tester.pumpAndSettle();
+    expect(find.text('Describe the symptom'), findsOneWidget);
+    expect(find.text('Please select a symptom.'), findsNothing);
+  });
+
   testWidgets('student visit is saved and nurse can mark it attended', (
     tester,
   ) async {
@@ -122,9 +173,7 @@ void main() {
     await tester.pumpAndSettle();
     await _fillLogin(tester, id: 'S1001', password: 'student123');
 
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Headache').last);
+    await tester.tap(find.text('Headache'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Join Queue'));
     await tester.tap(find.text('Join Queue'));
@@ -166,9 +215,7 @@ void main() {
     await tester.pumpAndSettle();
     await _fillLogin(tester, id: 'S1001', password: 'student123');
 
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Headache').last);
+    await tester.tap(find.text('Headache'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Join Queue'));
     await tester.tap(find.text('Join Queue'));
@@ -224,9 +271,7 @@ void main() {
     await tester.pumpAndSettle();
     await _fillLogin(tester, id: 'S1001', password: 'student123');
 
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Headache').last);
+    await tester.tap(find.text('Headache'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Join Queue'));
     await tester.tap(find.text('Join Queue'));
@@ -238,6 +283,11 @@ void main() {
   testWidgets('nurse login opens the Visits, Queue, and Profile tabs', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(MyApp(visitRepository: visitRepository));
     await tester.pumpAndSettle();
     await _fillLogin(tester, id: 'N1001', password: 'nurse123');
@@ -250,7 +300,7 @@ void main() {
 
     await tester.tap(find.text('Profile / Logout'));
     await tester.pumpAndSettle();
-    expect(find.text('Nurse profile'), findsOneWidget);
+    expect(find.text('Your account'), findsOneWidget);
     expect(find.byKey(const Key('nurse-logout-button')), findsOneWidget);
   });
 
@@ -270,9 +320,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'clinic_user_id': 'N1001'});
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: StudentDashboard(visitRepository: visitRepository),
-      ),
+      MaterialApp(home: StudentDashboard(visitRepository: visitRepository)),
     );
     await tester.pumpAndSettle();
 

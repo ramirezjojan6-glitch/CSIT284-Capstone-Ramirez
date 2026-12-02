@@ -33,30 +33,29 @@ class _StudentDashboardState extends State<StudentDashboard> {
   Widget build(BuildContext context) {
     if (_isCheckingAccess) {
       return const Scaffold(
-        backgroundColor: clinicMaroon,
-        body: Center(child: CircularProgressIndicator(color: clinicOrange)),
+        body: Center(child: CircularProgressIndicator(color: clinicMaroon)),
       );
     }
 
     if (_accessError != null) {
       return Scaffold(
-        backgroundColor: clinicMaroon,
         body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'Unable to verify your session.',
-                style: TextStyle(color: Colors.white),
-              ),
-              TextButton(
-                onPressed: _checkAccess,
-                child: const Text(
-                  'Try again',
-                  style: TextStyle(color: clinicOrange),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Unable to verify your session.',
+                  style: TextStyle(fontWeight: FontWeight.w600),
                 ),
-              ),
-            ],
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: _checkAccess,
+                  child: const Text('Try again'),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -73,7 +72,12 @@ class _StudentDashboardState extends State<StudentDashboard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                StudentLogHeader(topInset: topInset, onLogout: _logout),
+                StudentLogHeader(
+                  topInset: topInset,
+                  studentName: _student.name,
+                  studentId: _student.id,
+                  onLogout: _logout,
+                ),
                 Expanded(
                   child: StudentQueueForm(
                     repository: widget.visitRepository,

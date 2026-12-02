@@ -47,8 +47,10 @@ class VisitRepository {
     return snapshot.docs.map(_fromDocument).toList(growable: false);
   }
 
-  Stream<List<VisitModel>> watchAll() =>
-      _visits.orderBy('createdAt').snapshots().map(
+  Stream<List<VisitModel>> watchAll() => _visits
+      .orderBy('createdAt')
+      .snapshots()
+      .map(
         (snapshot) => snapshot.docs.map(_fromDocument).toList(growable: false),
       );
 

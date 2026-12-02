@@ -35,6 +35,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      theme: clinicTheme,
       home: SessionGate(visitRepository: visitRepository),
     );
   }
@@ -97,8 +98,7 @@ class _StartupScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      backgroundColor: clinicMaroon,
-      body: Center(child: CircularProgressIndicator(color: clinicOrange)),
+      body: Center(child: CircularProgressIndicator(color: clinicMaroon)),
     );
   }
 }
@@ -111,23 +111,24 @@ class _StartupError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: clinicMaroon,
       body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Unable to restore your session.',
-              style: TextStyle(color: Colors.white),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Unable to restore your session.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 12),
+                TextButton(onPressed: onRetry, child: const Text('Try again')),
+              ],
             ),
-            TextButton(
-              onPressed: onRetry,
-              child: const Text(
-                'Try again',
-                style: TextStyle(color: clinicOrange),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

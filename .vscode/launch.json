@@ -5,11 +5,12 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "type": "chrome",
+            "type": "dart",
             "request": "launch",
-            "name": "Launch Chrome against localhost",
-            "url": "http://localhost:8080",
-            "webRoot": "${workspaceFolder}"
+            "name": "Clinic Visit Log (Chrome)",
+            "program": "lib/main.dart",
+            "cwd": "${workspaceFolder}/capstone_ramirez",
+            "deviceId": "chrome"
         }
     ]
 }
