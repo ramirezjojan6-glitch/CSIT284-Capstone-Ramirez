@@ -119,7 +119,7 @@ lib/
 ## Known Limitations
 
 - Authentication uses hardcoded demo accounts and is not secure.
-- Data is dummy data, so visits are not saved after the app closes. [Adjust if this isn't true.]
+- Data is dummy data, so visits are not saved after the app closes. 
 - No medical records or medicine inventory (by design).
 - No notifications for students when it's their turn.
 
